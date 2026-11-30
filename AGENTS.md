@@ -35,8 +35,8 @@ El contenido es secuencial y lineal, organizado en las siguientes secciones prin
 2.2. Workflows y skills
 2.3. MCPs (Model Context Protocols)
 3. Tarea 3 - App
-3.1. Spec Driven Development
-3.2. Crear agentes y subagentes
+3.1. Crear agentes y subagentes
+3.2. Spec Driven Development
 3.3. Conectar y usar una base de datos
 4. Otros Recursos
 4.1. Guía Antigravity

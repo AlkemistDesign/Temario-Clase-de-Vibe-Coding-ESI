@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <title>Tarea 3 - App — Apuntes de Vibe Coding</title>
+  <meta name="description"
+    content="Antigravity 2.0, Spec-Driven Development, agentes y subagentes, APIs y bases de datos (Supabase / Firebase) para crear una app con Expo.">
+
+  <!-- Fuentes: Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Iconos: Material Symbols -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              teal: {
+                DEFAULT: '#0D9488',
+                hover: '#0F766E',
+                light: '#14B8A6',
+                lightHover: '#2DD4BF',
+              },
+              orange: {
+                DEFAULT: '#C2410C',
+                hover: '#9A3412',
+                light: '#FB923C',
+                lightHover: '#FDBA74',
+              }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Mini-rail lateral en escritorio */
+    .mini-rail-text {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease-in-out;
+      white-space: nowrap;
+    }
+
+    #desktop-sidebar:hover .mini-rail-text {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Scroll de la barra lateral solo en hover */
+    #desktop-sidebar {
+      overflow-y: hidden;
+    }
+
+    #desktop-sidebar:hover {
+      overflow-y: auto;
+    }
+
+    /* Estilos del Bloque de Prompt (Tokyo Night) */
+    .prompt-card {
+      background-color: #1a1b26;
+      border: 1px solid rgba(74, 85, 104, 0.4);
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .dark .prompt-card {
+      background-color: #13141f;
+      border-color: rgba(51, 65, 85, 0.6);
+    }
+
+    /* Resaltado de sintaxis */
+    .token-role {
+      color: #2dd4bf;
+      font-weight: 600;
+    }
+
+    .token-param {
+      color: #fb923c;
+      font-weight: 600;
+    }
+
+    .token-tag {
+      color: #38bdf8;
+      font-weight: 500;
+    }
+
+    .token-string {
+      color: #9ece6a;
+    }
+
+    .token-str {
+      color: #9ece6a;
+    }
+
+    .token-comment {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .token-keyword {
+      color: #bb9af7;
+      font-weight: 600;
+    }
+
+    .token-key {
+      color: #7aa2f7;
+    }
+
+    /* Animación de entrada de vista */
+    .slide-view {
+      display: none;
+      animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .slide-view.active {
+      display: block;
+    }
+
+    .slide-view.active.flex-slide {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+
+  <!-- Script preventivo FOUC -->
+  <script>
+    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  </script>
+</head>
+
+<body
+  class="bg-slate-50 text-slate-900 dark:bg-[#0c1322] dark:text-slate-100 font-sans min-h-screen flex flex-col antialiased transition-colors duration-200">
+
+  <!-- ========================================== -->
+  <!-- BARRA SUPERIOR (TOP BAR)                   -->
+  <!-- ========================================== -->
+  <header
+    class="sticky top-0 z-40 w-full bg-white/90 dark:bg-[#0c1322]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+
+      <!-- Izquierda: Botón Menú Móvil + Volver a Índice + Título -->
+      <div class="flex items-center gap-3">
+        <button id="mobile-menu-btn" type="button" aria-label="Abrir menú de apartados"
+          class="md:hidden flex items-center justify-center w-10 h-10 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+
+        <a href="index.html"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors text-sm font-medium">
+          <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+            </path>
+          </svg>
+          <span class="font-semibold text-slate-900 dark:text-white">Índice</span>
+        </a>
+
+        <div class="h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+
+        <span class="font-bold text-slate-900 dark:text-white text-base hidden sm:inline">Tarea 3 - App</span>
+      </div>
+
+      <!-- Selector de Tema Claro/Oscuro -->
+      <button id="theme-toggle" type="button" aria-label="Cambiar tema claro / oscuro"
+        class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors">
+        <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block text-white" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd"
+            d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+            clip-rule="evenodd"></path>
+        </svg>
+        <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="currentColor"
+          viewBox="0 0 20 20">
+          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+        </svg>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- BARRA LATERAL DESKTOP (MINI-RAIL)          -->
+  <!-- ========================================== -->
+  <aside id="desktop-sidebar" aria-label="Navegación de apartados"
+    class="hidden md:flex flex-col fixed top-16 left-0 h-[calc(100vh-4rem)] w-16 hover:w-64 bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-r border-slate-200/80 dark:border-slate-800/80 z-30 transition-all duration-300 ease-in-out shadow-sm hover:shadow-2xl overflow-x-hidden overflow-y-auto group">
+
+    <div class="px-4 py-4 border-b border-slate-100 dark:border-slate-800">
+      <h2 class="mini-rail-text text-base font-bold text-slate-900 dark:text-white tracking-tight">
+        Tarea 3 - App
+      </h2>
+    </div>
+
+    <nav class="flex-1 py-3 space-y-1 px-2 text-xs">
+      <!-- Encabezado 3.0. Introducción -->
+      <div class="px-2 pt-1 pb-1">
+        <span
+          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.0. Introducción</span>
+      </div>
+
+      <!-- 0: Introducción a la tarea 3 -->
+      <button onclick="goToSlide(0)" data-sidebar-target="0"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">1</span>
+        <span class="mini-rail-text truncate font-medium">Introducción a la tarea 3</span>
+      </button>
+
+      <!-- 1: De Antigravity IDE a 2.0 -->
+      <button onclick="goToSlide(1)" data-sidebar-target="1"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">2</span>
+        <span class="mini-rail-text truncate font-medium">De Antigravity IDE a 2.0</span>
+      </button>
+
+      <!-- 2: Elige tu app -->
+      <button onclick="goToSlide(2)" data-sidebar-target="2"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">3</span>
+        <span class="mini-rail-text truncate font-medium">Elige tu app</span>
+      </button>
+
+      <!-- 3: Expo -->
+      <button onclick="goToSlide(3)" data-sidebar-target="3"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">4</span>
+        <span class="mini-rail-text truncate font-medium">Expo</span>
+      </button>
+
+      <div class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <!-- Encabezado 3.1. Agentes y subagentes -->
+      <div class="px-2 pt-1 pb-1">
+        <span
+          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.1. Agentes y subagentes</span>
+      </div>
+
+      <!-- 4: Agentes y subagentes -->
+      <button onclick="goToSlide(4)" data-sidebar-target="4"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">5</span>
+        <span class="mini-rail-text truncate font-medium">Agentes y subagentes</span>
+      </button>
+
+      <!-- 5: Jerarquías de subagentes -->
+      <button onclick="goToSlide(5)" data-sidebar-target="5"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">6</span>
+        <span class="mini-rail-text truncate font-medium">Jerarquías de subagentes</span>
+      </button>
+
+      <!-- 6: Modelos de sistemas de agentes -->
+      <button onclick="goToSlide(6)" data-sidebar-target="6"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">7</span>
+        <span class="mini-rail-text truncate font-medium">Modelos de sistemas de agentes</span>
+      </button>
+
+      <div class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <!-- Encabezado 3.2. Spec Driven Development -->
+      <div class="px-2 pt-1 pb-1">
+        <span
+          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.2. Spec Driven Development</span>
+      </div>
+
+      <!-- 7: ¿Qué es SDD? -->
+      <button onclick="goToSlide(7)" data-sidebar-target="7"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">8</span>
+        <span class="mini-rail-text truncate font-medium">¿Qué es SDD?</span>
+      </button>
+
+      <!-- 8: ¿Tengo que usar SDD? -->
+      <button onclick="goToSlide(8)" data-sidebar-target="8"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">9</span>
+        <span class="mini-rail-text truncate font-medium">¿Tengo que usar SDD?</span>
+      </button>
+
+      <!-- 9: Taxonomía SDD -->
+      <button onclick="goToSlide(9)" data-sidebar-target="9"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">10</span>
+        <span class="mini-rail-text truncate font-medium">Taxonomía SDD</span>
+      </button>
+
+      <!-- 10: Sistema multiagente con SDD -->
+      <button onclick="goToSlide(10)" data-sidebar-target="10"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">11</span>
+        <span class="mini-rail-text truncate font-medium">Sistema multiagente con SDD</span>
+      </button>
+
+      <!-- 11: Crear el sistema multiagente -->
+      <button onclick="goToSlide(11)" data-sidebar-target="11"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">12</span>
+        <span class="mini-rail-text truncate font-medium">Crear el sistema multiagente</span>
+      </button>
+
+      <div class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <!-- Encabezado 3.3. Base de datos -->
+      <div class="px-2 pt-1 pb-1">
+        <span
+          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.3. Base de datos</span>
+      </div>
+
+      <!-- 12: Qué es un backend -->
+      <button onclick="goToSlide(12)" data-sidebar-target="12"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">13</span>
+        <span class="mini-rail-text truncate font-medium">Qué es un backend</span>
+      </button>
+
+      <!-- 13: Por qué Firebase -->
+      <button onclick="goToSlide(13)" data-sidebar-target="13"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">14</span>
+        <span class="mini-rail-text truncate font-medium">Por qué Firebase</span>
+      </button>
+
+      <!-- 14: Firebase vs. Supabase -->
+      <button onclick="goToSlide(14)" data-sidebar-target="14"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sidebar-num">15</span>
+        <span class="mini-rail-text truncate font-medium">Firebase vs. Supabase</span>
+      </button>
+
+      <div class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <!-- 15: Resumen del tema -->
+      <button onclick="goToSlide(15)" data-sidebar-target="15"
+        class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors text-slate-400 dark:text-slate-500">
+        <span
+          class="flex-shrink-0 w-6 h-6 flex items-center justify-center font-mono font-semibold text-xs rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 sidebar-num">✓</span>
+        <span class="mini-rail-text truncate font-medium">Resumen del tema</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- ========================================== -->
+  <!-- BARRA LATERAL MÓVIL (DRAWER)               -->
+  <!-- ========================================== -->
+  <div id="mobile-backdrop"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity opacity-0"></div>
+
+  <aside id="mobile-drawer"
+    class="fixed top-0 left-0 bottom-0 w-72 max-w-[80vw] bg-white dark:bg-[#0f172a] z-50 transform -translate-x-full transition-transform duration-300 ease-in-out shadow-2xl flex flex-col">
+    <div class="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <h2 class="font-bold text-slate-900 dark:text-white text-lg">Tarea 3 - App</h2>
+      <button id="close-drawer-btn"
+        class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="flex-1 py-4 px-3 space-y-1 overflow-y-auto text-sm">
+      <div class="px-3 pt-1 pb-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.0. Introducción</span>
+      </div>
+      <button onclick="goToSlide(0); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Introducción a la tarea 3
+      </button>
+      <button onclick="goToSlide(1); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        De Antigravity IDE a 2.0
+      </button>
+      <button onclick="goToSlide(2); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Elige tu app
+      </button>
+      <button onclick="goToSlide(3); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Expo
+      </button>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+
+      <div class="px-3 pt-1 pb-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.1. Agentes y subagentes</span>
+      </div>
+      <button onclick="goToSlide(4); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Agentes y subagentes
+      </button>
+      <button onclick="goToSlide(5); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Jerarquías de subagentes
+      </button>
+      <button onclick="goToSlide(6); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Modelos de sistemas de agentes
+      </button>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+
+      <div class="px-3 pt-1 pb-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.2. Spec Driven Development</span>
+      </div>
+      <button onclick="goToSlide(7); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        ¿Qué es SDD?
+      </button>
+      <button onclick="goToSlide(8); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        ¿Tengo que usar SDD?
+      </button>
+      <button onclick="goToSlide(9); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Taxonomía SDD
+      </button>
+      <button onclick="goToSlide(10); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Sistema multiagente con SDD
+      </button>
+      <button onclick="goToSlide(11); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Crear el sistema multiagente
+      </button>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+
+      <div class="px-3 pt-1 pb-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">3.3. Base de datos</span>
+      </div>
+      <button onclick="goToSlide(12); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Qué es un backend
+      </button>
+      <button onclick="goToSlide(13); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Por qué Firebase
+      </button>
+      <button onclick="goToSlide(14); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Firebase vs. Supabase
+      </button>
+
+      <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+      <button onclick="goToSlide(15); closeMobileMenu();"
+        class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Resumen del tema
+      </button>
+    </nav>
+  </aside>
+
+  <!-- ========================================== -->
+  <!-- CONTENIDO PRINCIPAL (MAX-W-6XL)            -->
+  <!-- ========================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 md:pl-24 transition-all">
+
+    <!-- ================= SLIDE 0: INTRODUCCIÓN A LA TAREA 3 ================= -->
+    <div id="slide-0" class="slide-view active space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Introducción a la tarea 3
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        En esta tarea vamos a crear una <strong>aplicación para Android e iOS</strong>. Tiene tres partes:
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Subagentes</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Crearás un equipo de agentes que se reparten el trabajo de la app. <strong>Obligatorio.</strong></p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Backend</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Conectarás la app a una base de datos con usuarios. En clase usaremos Firebase. <strong>Obligatorio.</strong></p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Expo</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Una forma sencilla de crear la app y probarla en el móvil. <strong>Recomendado, pero opcional.</strong></p>
+        </div>
+      </div>
+      <div
+        class="bg-gradient-to-r from-teal-500/10 via-teal-500/5 to-transparent border-l-4 border-teal-600 dark:border-teal-400 p-4 sm:p-5 rounded-r-2xl">
+        <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">En esta tarea ya no os voy a dar los prompts hechos. Los ejemplos que veréis son <strong>plantillas</strong>: tenéis que adaptarlos a vuestra app y escribir vuestros propios prompts.</p>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 1: DE ANTIGRAVITY IDE A 2.0 ================= -->
+    <div id="slide-1" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          De Antigravity IDE a Antigravity 2.0
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        En esta tarea pasamos a <strong>Antigravity 2.0</strong>: ya no vemos los archivos, solo tenemos un chat desde el que dirigimos a los agentes. Todo se lo pedimos por el chat: crear el proyecto, crear o editar un archivo, enseñarnos su contenido o hacer un commit.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="p-6 rounded-2xl bg-slate-950 border-slate-800 border dark:border-slate-700/80 shadow-sm flex flex-col items-center text-center gap-3">
+          <img src="assets/antigravity.svg" alt="Antigravity IDE" class="w-12 h-12 object-contain" />
+          <span class="font-semibold text-base text-white">Antigravity IDE</span>
+          <ul class="space-y-1.5 text-sm text-left text-slate-300">
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Explorador de archivos y editor de código.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Vemos cada cambio que hace el agente.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Un agente que trabaja con nosotros paso a paso.</span></li>
+          </ul>
+        </div>
+        <div
+          class="p-6 rounded-2xl bg-white border-slate-200 border dark:border-slate-700/80 shadow-sm flex flex-col items-center text-center gap-3">
+          <img src="assets/antigravity.svg" alt="Antigravity 2.0" class="w-12 h-12 object-contain" />
+          <span class="font-semibold text-base text-slate-900">Antigravity 2.0</span>
+          <ul class="space-y-1.5 text-sm text-left text-slate-700">
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Solo chat: no hay explorador de archivos.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Varios agentes y subagentes, también en paralelo.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Nosotros definimos, aprobamos y comprobamos.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 2: ELIGE TU APP ================= -->
+    <div id="slide-2" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Elige tu app
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Antes de empezar, decide qué app vas a hacer. Es mejor una idea pequeña y bien terminada que una muy grande a medias.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Preguntas para acotar la idea</h2>
+          <ul class="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>¿Qué problema resuelve y para quién?</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>¿Cuáles son las 3-5 pantallas imprescindibles?</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>¿Qué datos hay que guardar?</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>¿Necesita usuarios (login)?</span></li>
+          </ul>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Ejemplos</h2>
+          <ul class="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span><strong>App de finanzas:</strong> muy recomendable para el porfolio.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span><strong>App de gimnasio:</strong> fácil de vender.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>Cualquier app que creáis que puede resolver un problema que habéis visto.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: EXPO ================= -->
+    <div id="slide-3" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Expo
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Expo es una herramienta para crear apps con un solo código que funciona en Android e iOS. Lo recomiendo porque permite probar la app en tu móvil sin instalar Xcode ni Android Studio.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Qué necesitas</h2>
+          <ul class="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span><strong>Node.js</strong> instalado en el ordenador.</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>La app <strong>Expo Go</strong> en el móvil (App Store o Google Play).</span></li>
+            <li class="flex items-start gap-1.5"><span class="text-teal-500 font-bold">•</span><span>El móvil y el ordenador en la misma red wifi.</span></li>
+          </ul>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Si no usas Expo</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Puedes usar otra tecnología, por ejemplo Flutter. Pídele al agente que te explique cómo crear el proyecto y cómo probar la app en el móvil.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: AGENTES Y SUBAGENTES ================= -->
+    <div id="slide-4" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Agentes y subagentes
+        </h1>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Agente personalizado</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Un asistente de IA configurado para una función específica, con sus propias instrucciones, herramientas y, opcionalmente, modelo. Por ejemplo: un revisor de código.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Subagente</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Un agente especializado al que el agente principal (el orquestador) puede delegar una tarea. Trabaja en una sesión separada y devuelve el resultado al principal.</p>
+        </div>
+      </div>
+      <div
+        class="bg-white dark:bg-[#1a2333]/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead
+              class="bg-slate-100/80 dark:bg-slate-800/80 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 border-b border-slate-200/80 dark:border-slate-800/80">
+              <tr><th scope="col" class="px-5 py-3.5"></th><th scope="col" class="px-5 py-3.5 text-teal-700 dark:text-[#2dd4bf]">Agente principal (orquestador)</th><th scope="col" class="px-5 py-3.5 text-teal-700 dark:text-[#2dd4bf]">Subagente</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-slate-700 dark:text-slate-300">
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Instrucciones</td><td class="px-5 py-4">Las suyas.</td><td class="px-5 py-4">Las suyas propias, separadas de las del orquestador.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Conversación</td><td class="px-5 py-4">Habla contigo y ve todo el chat.</td><td class="px-5 py-4">No ve tu conversación: empieza de cero con lo que le pasa el orquestador.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Resultado</td><td class="px-5 py-4">Te responde a ti.</td><td class="px-5 py-4">Se lo devuelve al orquestador.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Como el subagente empieza de cero, cada vez que se le llama vuelve a leer sus instrucciones y los archivos que necesita, y eso consume tokens.
+      </p>
+    </div>
+
+    <!-- ================= SLIDE 5: JERARQUÍAS DE SUBAGENTES ================= -->
+    <div id="slide-5" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Jerarquías de subagentes
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Los agentes se organizan en jerarquía. El orquestador reparte el trabajo entre sus subagentes, y un subagente también puede delegar parte de su tarea en otros subagentes. Cada uno devuelve su resultado al agente que lo llamó.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-slate-50 dark:bg-slate-900/40 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white text-center">Un nivel</h2>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Orquestador</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">reparte el trabajo</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center text-teal-500">
+          <span class="material-symbols-outlined text-[28px] leading-none" aria-hidden="true">south</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">delega</span>
+        </div>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">smart_toy</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Subagente A</span>
+          </div>
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">smart_toy</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Subagente B</span>
+          </div>
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">smart_toy</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Subagente C</span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-slate-50 dark:bg-slate-900/40 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white text-center">Varios niveles</h2>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Orquestador</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center text-teal-500">
+          <span class="material-symbols-outlined text-[28px] leading-none" aria-hidden="true">south</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">delega</span>
+        </div>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">smart_toy</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Subagente</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">hace una parte</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center text-teal-500">
+          <span class="material-symbols-outlined text-[28px] leading-none" aria-hidden="true">south</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">delega</span>
+        </div>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">smart_toy</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Subagente</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">hace una parte más pequeña</span>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: MODELOS DE SISTEMAS DE AGENTES ================= -->
+    <div id="slide-6" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Modelos de sistemas de agentes
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Algunas formas de organizar los agentes para esta app. Podéis combinarlas o crear la vuestra.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-1.5">
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-sm">Especialistas por área</h2>
+          <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-2 space-y-0.5">
+            <div class="flex justify-center">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Orquestador</span>
+            </div>
+            </div>
+            <div class="flex justify-center text-teal-500"><span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">south</span></div>
+            <div class="flex flex-wrap justify-center items-start gap-1.5">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">palette</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Interfaz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">database</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Backend</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">rate_review</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Revisor</span>
+            </div>
+            </div>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">Cada petición va al especialista de su área: la interfaz con DESIGN.md y el backend con sus datos y reglas.</p>
+        </div>
+        <div class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-1.5">
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-sm">Investigar y construir</h2>
+          <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-2 space-y-0.5">
+            <div class="flex justify-center">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Orquestador</span>
+            </div>
+            </div>
+            <div class="flex justify-center text-teal-500"><span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">south</span></div>
+            <div class="flex flex-wrap justify-center items-start gap-1.5">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">travel_explore</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Investiga</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">code</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Construye</span>
+            </div>
+            </div>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">Uno busca cómo se hace algo (por ejemplo, cómo añadir un login) y el otro lo programa con esa información.</p>
+        </div>
+        <div class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-1.5">
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-sm">Revisión múltiple</h2>
+          <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-2 space-y-0.5">
+            <div class="flex justify-center">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Orquestador</span>
+            </div>
+            </div>
+            <div class="flex justify-center text-teal-500"><span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">south</span></div>
+            <div class="flex flex-wrap justify-center items-start gap-1.5">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">palette</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Diseño</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">shield</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Datos</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">task_alt</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Funciones</span>
+            </div>
+            </div>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">Varios revisores a la vez, cada uno con un foco distinto, y el orquestador junta sus informes.</p>
+        </div>
+        <div class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-3 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-1.5">
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-sm">Responsables por niveles</h2>
+          <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-2 space-y-0.5">
+            <div class="flex justify-center">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Orquestador</span>
+            </div>
+            </div>
+            <div class="flex justify-center text-teal-500"><span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">south</span></div>
+            <div class="flex flex-wrap justify-center items-start gap-1.5">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">palette</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Frontend</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">database</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Backend</span>
+            </div>
+            </div>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">Cada responsable tiene sus propios subagentes. Para apps grandes; el que más tokens gasta.</p>
+        </div>
+        <div class="md:col-span-2">
+        <div class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-3 shadow-sm border-2 border-teal-500/40 space-y-1.5 h-full">
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-sm">Sistema completo</h2>
+          <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-2 space-y-0.5">
+            <div class="flex justify-center">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Orquestador</span>
+            </div>
+            </div>
+            <div class="flex justify-center text-teal-500"><span class="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">south</span></div>
+            <div class="flex flex-wrap justify-center items-start gap-3">
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">palette</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Interfaz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">database</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Backend</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">travel_explore</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Investiga</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">code</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Construye</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">palette</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Rev. diseño</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">shield</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Rev. datos</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 px-1.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 min-w-[4rem]">
+              <span class="material-symbols-outlined text-[20px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">task_alt</span>
+              <span class="text-xs font-semibold text-slate-900 dark:text-white">Rev. funciones</span>
+            </div>
+            </div>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-snug">Todos los agentes de los modelos anteriores juntos, en un solo nivel: el orquestador reparte entre especialistas, investigación, construcción y revisores. Es el más completo y también el que más tokens gasta.</p>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: ¿QUÉ ES SDD? ================= -->
+    <div id="slide-7" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Spec-Driven Development (SDD)
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Es una forma de desarrollar software en la que primero defines qué debe hacer el sistema, sus requisitos, límites y criterios de aceptación, y utilizas esa especificación para guiar la implementación y comprobar el resultado.
+      </p>
+      <div class="space-y-4">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Flujo de desarrollo clásico</h2>
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+        <span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Análisis</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Diseño</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Implementación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Validación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Despliegue / Mantenimiento</span>
+      </div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white pt-2">Flujo de desarrollo con SDD</h2>
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+        <span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Especificación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Planificación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Implementación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Validación</span><span class="text-teal-500">→</span><span class="px-3 py-2 rounded-xl bg-white dark:bg-[#1a2333]/90 border border-slate-200/80 dark:border-slate-800/80 shadow-sm text-slate-800 dark:text-slate-200">Despliegue / Mantenimiento</span>
+      </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: ¿TENGO QUE USAR SDD? ================= -->
+    <div id="slide-8" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          ¿Tengo que usar SDD?
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        No, es <strong>opcional</strong>. En cada funcionalidad se escriben y se vuelven a leer varios documentos (spec, plan y tareas), y cada lectura y escritura consume tokens.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Con SDD</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Tus agentes siguen las fases de SDD que vemos en las siguientes slides. Más control, más consumo de tokens.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Sin SDD</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Usas tus subagentes cuando los necesites, sin seguir estas fases.</p>
+        </div>
+      </div>
+      <div
+        class="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 flex items-start gap-3.5 text-sm sm:text-base text-amber-900 dark:text-amber-200 leading-relaxed shadow-sm">
+        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div><span class="font-bold">NOTA:</span> Con la versión gratuita de Antigravity, un flujo SDD completo os puede dejar sin cuota.</div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 9: TAXONOMÍA SDD ================= -->
+    <div id="slide-9" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Taxonomía SDD
+        </h1>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-[#2dd4bf]">
+            <span class="material-symbols-outlined text-[32px] leading-none" aria-hidden="true">description</span>
+          </div>
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Spec-first</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Escribes la especificación, generas el código una vez, y a partir de ahí editas el código directamente. La especificación fue el punto de partida y muere.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-[#2dd4bf]">
+            <span class="material-symbols-outlined text-[32px] leading-none" aria-hidden="true">anchor</span>
+          </div>
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Spec-anchored</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">La spec se mantiene viva: conservas y actualizas la especificación para guiar la evolución del código. <strong>Es el más recomendable para empezar.</strong></p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-[#2dd4bf]">
+            <span class="material-symbols-outlined text-[32px] leading-none" aria-hidden="true">code</span>
+          </div>
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Spec-as-source</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Editas únicamente la especificación y el código se genera a partir de ella y no se modifica manualmente.</p>
+        </div>
+      </div>
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Nosotros usaremos <strong>spec-anchored</strong>: si quieres cambiar algo de una funcionalidad, primero se actualiza su spec y después el código.
+      </p>
+    </div>
+
+    <!-- ================= SLIDE 10: SISTEMA MULTIAGENTE CON SDD ================= -->
+    <div id="slide-10" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Sistema multiagente con SDD
+        </h1>
+      </div>
+
+      <div class="bg-slate-50 dark:bg-slate-900/40 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white text-center">El equipo</h2>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">person</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Tú</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">apruebas y pruebas</span>
+          </div>
+          <div class="self-center flex flex-col items-center text-teal-500"><span class="material-symbols-outlined text-[28px] leading-none" aria-hidden="true">sync_alt</span><span class="text-xs text-slate-500 dark:text-slate-400">hablas con él</span></div>
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-2 border-teal-500/70 bg-teal-50 dark:bg-teal-950/50 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">hub</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Coordinador</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">orquestador</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-center text-teal-500">
+          <span class="material-symbols-outlined text-[28px] leading-none" aria-hidden="true">south</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">reparte cada fase</span>
+        </div>
+        <div class="flex flex-wrap items-start justify-center gap-3">
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">edit_note</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Planner</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">constitución, spec, plan y tareas</span>
+          </div>
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">rate_review</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Reviewer</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">revisa y valida</span>
+          </div>
+          <div class="flex flex-col items-center text-center gap-1.5 px-3 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[7.5rem]">
+            <span class="material-symbols-outlined text-[30px] leading-none text-teal-600 dark:text-[#2dd4bf]" aria-hidden="true">code</span>
+            <span class="font-bold text-sm text-slate-900 dark:text-white">Implementer</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">programa</span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-slate-50 dark:bg-slate-900/40 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white text-center">Las fases y quién se ocupa de cada una</h2>
+        <div class="flex flex-wrap items-center justify-center gap-1.5">
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Constitución</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">edit_note</span>planner</span>
+          </div><span class="material-symbols-outlined text-[20px] text-teal-500" aria-hidden="true">east</span>
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Spec</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">edit_note</span>planner</span>
+          </div><span class="material-symbols-outlined text-[20px] text-teal-500" aria-hidden="true">east</span>
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Clarificación</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">rate_review</span>reviewer</span>
+          </div><span class="material-symbols-outlined text-[20px] text-teal-500" aria-hidden="true">east</span>
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Plan y tareas</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">edit_note</span>planner</span>
+          </div><span class="material-symbols-outlined text-[20px] text-teal-500" aria-hidden="true">east</span>
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Implementación</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">code</span>implementer</span>
+          </div><span class="material-symbols-outlined text-[20px] text-teal-500" aria-hidden="true">east</span>
+          <div class="flex flex-col items-center text-center gap-1 px-2.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-[#1a2333]/90 shadow-sm min-w-[6.5rem]">
+            <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">Validación</span>
+            <span class="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-[#2dd4bf]"><span class="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">rate_review</span>reviewer</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 11: CREAR EL SISTEMA MULTIAGENTE ================= -->
+    <div id="slide-11" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Crear el sistema multiagente
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Con este prompt le pedimos a Antigravity que cree todo el sistema. Adáptalo a tu app antes de usarlo.
+      </p>
+      <div class="space-y-2">
+        <div class="prompt-card rounded-2xl overflow-hidden shadow-lg border border-slate-700/50" data-raw-prompt="Crea un sistema multiagente para este proyecto que siga Spec-Driven Development en modo spec-anchored: las specs se mantienen vivas y cualquier cambio se hace primero en la spec, después en el plan y las tareas, y por último en el código.
+
+Crea estos agentes:
+- coordinator (agente principal): habla conmigo, reparte cada fase al subagente que corresponde y me pide aprobación. No escribe código ni edita archivos.
+- planner (subagente): redacta docs/constitution.md y, para cada funcionalidad, specs/NNN-nombre/spec.md, plan.md y tasks.md. Los requisitos de la spec se escriben en EARS (CUANDO…, SI… ENTONCES…, MIENTRAS…, EL SISTEMA…). Nunca escribe código.
+- reviewer (subagente): revisa la spec antes de aprobarla y valida la implementación requisito por requisito. Nunca modifica nada.
+- implementer (subagente): implementa una sola tarea de tasks.md cada vez y para.
+
+Fases: constitución (solo la primera vez) → spec → clarificación → plan y tareas → implementación → validación. Para y espera mi aprobación después de la constitución, la spec y el plan.
+
+Antes de crear nada, enséñame cómo vas a configurar cada agente y espera mi aprobación.">
+          <div
+            class="flex items-center justify-between px-4 sm:px-6 py-3 bg-[#13141f] border-b border-slate-800 text-xs">
+            <span class="token-tag font-mono text-xs font-semibold text-teal-400">prompt para crear el sistema multiagente</span>
+            <button type="button" aria-label="Copiar al portapapeles"
+              class="copy-prompt-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/80 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3">
+                </path>
+              </svg>
+              <span>Copiar</span>
+            </button>
+          </div>
+          <pre
+            class="prompt-content p-4 sm:p-6 text-xs sm:text-sm font-mono leading-relaxed overflow-x-auto text-slate-200"><code>Crea un sistema multiagente para este proyecto que siga Spec-Driven Development en modo spec-anchored: las specs se mantienen vivas y cualquier cambio se hace primero en la spec, después en el plan y las tareas, y por último en el código.
+
+Crea estos agentes:
+- coordinator (agente principal): habla conmigo, reparte cada fase al subagente que corresponde y me pide aprobación. No escribe código ni edita archivos.
+- planner (subagente): redacta docs/constitution.md y, para cada funcionalidad, specs/NNN-nombre/spec.md, plan.md y tasks.md. Los requisitos de la spec se escriben en EARS (<span class="token-role">CUANDO</span>…, SI… <span class="token-role">ENTONCES</span>…, <span class="token-role">MIENTRAS</span>…, <span class="token-role">EL SISTEMA</span>…). Nunca escribe código.
+- reviewer (subagente): revisa la spec antes de aprobarla y valida la implementación requisito por requisito. Nunca modifica nada.
+- implementer (subagente): implementa una sola tarea de tasks.md cada vez y para.
+
+<span class="token-key">Fases</span>: constitución (solo la primera vez) → spec → clarificación → plan y tareas → implementación → validación. Para y espera mi aprobación después de la constitución, la spec y el plan.
+
+Antes de crear nada, enséñame cómo vas a configurar cada agente y espera mi aprobación.</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 12: QUÉ ES UN BACKEND ================= -->
+    <div id="slide-12" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Qué es un backend
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        En la tarea 2 los datos se guardaban en el navegador (localStorage). Una app con usuarios necesita un <strong>backend</strong>: un servidor que guarda los datos y los comparte entre dispositivos. Firebase nos lo da ya hecho, así que no hay que programar ningún servidor.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Base de datos</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Donde se guardan los datos de la app.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Login</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Identifica a cada usuario para saber qué datos son suyos.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Reglas de seguridad</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Deciden quién puede leer o escribir cada dato.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 13: POR QUÉ FIREBASE ================= -->
+    <div id="slide-13" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Por qué Firebase
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        En clase usaremos <strong>Firebase</strong>, de Google. Podéis usar otro backend, como Supabase, pero el ejemplo lo haremos con Firebase porque su plan gratuito es el que mejor encaja con este ejercicio:
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">No se pausa</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">El proyecto sigue activo aunque pases unos días sin usarlo.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Login incluido</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">El acceso con correo y contraseña es gratuito.</p>
+        </div>
+        <div
+          class="bg-white dark:bg-[#1a2333]/90 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800/80 space-y-3">
+          
+          <h2 class="font-bold text-teal-700 dark:text-[#2dd4bf] text-base">Cuotas de sobra</h2>
+          <p class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">Los límites diarios gratuitos dan de sobra para una app de clase.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 14: FIREBASE VS. SUPABASE ================= -->
+    <div id="slide-14" class="slide-view space-y-6">
+      <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Firebase vs. Supabase
+        </h1>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+        Los dos son los backends más usados para apps como la vuestra. Si la app crece o la diseñáis para un cliente, el plan de pago influye en el presupuesto y en lo que podéis prometer.
+      </p>
+      <div
+        class="bg-white dark:bg-[#1a2333]/90 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead
+              class="bg-slate-100/80 dark:bg-slate-800/80 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 border-b border-slate-200/80 dark:border-slate-800/80">
+              <tr><th scope="col" class="px-5 py-3.5"></th><th scope="col" class="px-5 py-3.5 text-teal-700 dark:text-[#2dd4bf]">Firebase (Google)</th><th scope="col" class="px-5 py-3.5 text-teal-700 dark:text-[#2dd4bf]">Supabase</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-slate-700 dark:text-slate-300">
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Base de datos</td><td class="px-5 py-4">Documentos agrupados en colecciones.</td><td class="px-5 py-4">Tablas con columnas fijas (PostgreSQL).</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Plan gratuito</td><td class="px-5 py-4">Límites diarios de lecturas y escrituras.</td><td class="px-5 py-4">500 MB y hasta 2 proyectos.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Si no se usa</td><td class="px-5 py-4">Sigue activo.</td><td class="px-5 py-4">Se pausa tras una semana.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Fotos y archivos</td><td class="px-5 py-4">Solo con el plan de pago.</td><td class="px-5 py-4">Incluido (1 GB).</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Plan de pago</td><td class="px-5 py-4">Pagas por lo que usas.</td><td class="px-5 py-4">Cuota fija (unos 25 $/mes) más lo que superes.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Coste al escalar</td><td class="px-5 py-4">Variable: depende del uso. Conviene poner alertas de presupuesto.</td><td class="px-5 py-4">Más predecible, con límite de gasto por defecto.</td></tr>
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"><td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">Cambiar de proveedor</td><td class="px-5 py-4">Difícil: servicio cerrado de Google.</td><td class="px-5 py-4">Más fácil: es código abierto.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div
+        class="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 flex items-start gap-3.5 text-sm sm:text-base text-amber-900 dark:text-amber-200 leading-relaxed shadow-sm">
+        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor"
+          viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div><span class="font-bold">NOTA:</span> Los precios y límites cambian: comprobadlos en la web de cada servicio antes de presupuestar un proyecto.</div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 15: RESUMEN DEL TEMA ================= -->
+    <div id="slide-15"
+      class="slide-view flex-slide min-h-[calc(100vh-14rem)] flex-col items-center justify-center text-center">
+      <div class="max-w-md w-full space-y-8">
+        <div class="space-y-2">
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Fin de la tarea 3
+          </h2>
+          <p class="text-base text-slate-600 dark:text-slate-400">
+            Ahora te toca practicar por tu cuenta y ir desarrollando tu app.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <a href="index.html"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+              </path>
+            </svg>
+            <span>Volver al Índice</span>
+          </a>
+
+          <a href="4-otros-recursos.html"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm bg-teal-600 hover:bg-teal-500 text-white shadow-md hover:shadow-lg transition-all hover:scale-105">
+            <span>Siguiente tema: Otros Recursos</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- BARRA INFERIOR (CONTROLES LIMPIOS)        -->
+  <!-- ========================================== -->
+  <footer
+    class="sticky bottom-0 z-30 w-full bg-white/95 dark:bg-[#0c1322]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+
+      <!-- Botón Anterior -->
+      <button id="prev-btn" onclick="prevSlide()" type="button" aria-label="Ir al paso anterior"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors disabled:opacity-30 disabled:pointer-events-none">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path>
+        </svg>
+        <span>Anterior</span>
+      </button>
+
+      <!-- Botón Siguiente -->
+      <button id="next-btn" onclick="nextSlide()" type="button" aria-label="Ir al paso siguiente"
+        class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-500 text-white shadow-sm hover:shadow focus:outline-none focus:ring-2 focus:ring-teal-400 transition-all disabled:opacity-30 disabled:pointer-events-none">
+        <span>Siguiente</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
+        </svg>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- SCRIPTS DE INTERACCIÓN Y NAVEGACIÓN        -->
+  <!-- ========================================== -->
+  <script>
+    // --- ESTADO DE SLIDES ---
+    const TOTAL_SLIDES = 16;
+    let currentSlide = 0;
+
+    const slides = Array.from({ length: TOTAL_SLIDES }, (_, i) => document.getElementById(`slide-${i}`));
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+
+    function updateView() {
+      // Activar slide visible
+      slides.forEach((slide, idx) => {
+        if (!slide) return;
+        if (idx === currentSlide) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      // Control de botones inferior
+      if (prevBtn) {
+        prevBtn.disabled = currentSlide === 0;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = currentSlide === TOTAL_SLIDES - 1;
+      }
+
+      // Actualizar estado en sidebar desktop
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        const target = parseInt(item.getAttribute('data-sidebar-target'), 10);
+        const numSpan = item.querySelector('.sidebar-num');
+        if (target === currentSlide) {
+          item.classList.add('bg-teal-50', 'dark:bg-slate-800', 'text-teal-700', 'dark:text-[#2dd4bf]', 'font-semibold');
+          if (numSpan) {
+            numSpan.classList.add('bg-teal-600', 'text-white');
+            numSpan.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+          }
+        } else {
+          item.classList.remove('bg-teal-50', 'dark:bg-slate-800', 'text-teal-700', 'dark:text-[#2dd4bf]', 'font-semibold');
+          if (numSpan) {
+            numSpan.classList.remove('bg-teal-600', 'text-white');
+            numSpan.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+          }
+        }
+      });
+
+      // Actualizar hash en URL
+      window.location.hash = `paso-${currentSlide}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToSlide(idx) {
+      if (idx >= 0 && idx < TOTAL_SLIDES) {
+        currentSlide = idx;
+        updateView();
+        if (document.activeElement && document.activeElement.blur) {
+          document.activeElement.blur();
+        }
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < TOTAL_SLIDES - 1) {
+        currentSlide++;
+        updateView();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateView();
+      }
+    }
+
+    // Atajos de teclado (← y →)
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    // Gestión de Hash inicial
+    window.addEventListener('DOMContentLoaded', () => {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#paso-')) {
+        const parsed = parseInt(hash.replace('#paso-', ''), 10);
+        if (!isNaN(parsed) && parsed >= 0 && parsed < TOTAL_SLIDES) {
+          currentSlide = parsed;
+        }
+      }
+      updateView();
+    });
+
+    // --- DRAWER MÓVIL ---
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileBackdrop = document.getElementById('mobile-backdrop');
+
+    function openMobileMenu() {
+      mobileDrawer?.classList.remove('-translate-x-full');
+      mobileBackdrop?.classList.remove('hidden');
+      setTimeout(() => mobileBackdrop?.classList.remove('opacity-0'), 10);
+    }
+
+    function closeMobileMenu() {
+      mobileDrawer?.classList.add('-translate-x-full');
+      mobileBackdrop?.classList.add('opacity-0');
+      setTimeout(() => mobileBackdrop?.classList.add('hidden'), 300);
+    }
+
+    mobileMenuBtn?.addEventListener('click', openMobileMenu);
+    closeDrawerBtn?.addEventListener('click', closeMobileMenu);
+    mobileBackdrop?.addEventListener('click', closeMobileMenu);
+
+    // --- COPIAR PROMPTS ---
+    document.querySelectorAll('.copy-prompt-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const card = btn.closest('.prompt-card');
+        const rawText = card?.getAttribute('data-raw-prompt') || card?.querySelector('.prompt-content')?.innerText;
+        if (!rawText) return;
+
+        try {
+          await navigator.clipboard.writeText(rawText.trim());
+          const originalHTML = btn.innerHTML;
+          btn.innerHTML = `
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span class="text-emerald-300 font-semibold">¡Copiado!</span>
+          `;
+          btn.classList.add('border-emerald-500/80');
+
+          setTimeout(() => {
+            btn.innerHTML = originalHTML;
+            btn.classList.remove('border-emerald-500/80');
+          }, 1800);
+        } catch (err) {
+          console.error('Error al copiar al portapapeles:', err);
+        }
+      });
+    });
+
+    // --- TEMA CLARO/OSCURO ---
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    themeToggleBtn?.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    });
+  </script>
+</body>
+
+</html>

@@ -75,6 +75,15 @@
       pointer-events: auto;
     }
 
+    /* Scroll de la barra lateral solo en hover */
+    #desktop-sidebar {
+      overflow-y: hidden;
+    }
+
+    #desktop-sidebar:hover {
+      overflow-y: auto;
+    }
+
     /* Estilos del Bloque de Prompt (Tokyo Night) */
     .prompt-card {
       background-color: #1a1b26;
@@ -228,8 +237,7 @@
       <!-- Encabezado 2.1 -->
       <div class="px-2 pt-1 pb-1">
         <span
-          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">2.1.
-          Crear AGENTS.md, DESIGN.md y MEMORY.md</span>
+          class="mini-rail-text text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">2.1. Crear AGENTS, DESIGN y MEMORY</span>
       </div>
 
       <!-- 0: Context Engineering -->
@@ -370,7 +378,7 @@
 
     <nav class="flex-1 py-4 px-3 space-y-1 overflow-y-auto text-sm">
       <div class="px-3 pt-1 pb-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">2.1. Crear AGENTS.md, DESIGN.md y MEMORY.md</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">2.1. Crear AGENTS, DESIGN y MEMORY</span>
       </div>
       <button onclick="goToSlide(0); closeMobileMenu();"
         class="mobile-drawer-btn w-full text-left px-4 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1762,39 +1770,36 @@ Dime qué has comprobado y si has encontrado algún problema.">
       </div>
     </div>
 
-    <!-- ================= SLIDE 11: Resumen y Transición a Tarea 3 ================= -->
-    <div id="slide-11" class="slide-view space-y-6">
-      <div
-        class="bg-white dark:bg-[#1a2333]/90 rounded-3xl p-8 sm:p-12 border border-slate-200/80 dark:border-slate-800/80 shadow-md text-center space-y-6">
-        <div
-          class="w-16 h-16 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/60 flex items-center justify-center mx-auto text-teal-600 dark:text-[#2dd4bf]">
-          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-          </svg>
-        </div>
-
-        <div class="space-y-3">
-          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-            ¡Harness Engineering Avanzado completado!
-          </h1>
-          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Has aprendido los fundamentos de <strong>Context Engineering</strong>, las reglas en
-            <strong>AGENTS.md</strong> y <strong>MEMORY.md</strong>, el <strong>Modo Plan</strong>, y cómo extender al
-            agente con <strong>Comandos personalizados</strong>, <strong>Agent Skills</strong> y <strong>MCPs</strong>.
+    <!-- ================= SLIDE 11: FIN DE LA TAREA 2 ================= -->
+    <div id="slide-11"
+      class="slide-view flex-slide min-h-[calc(100vh-14rem)] flex-col items-center justify-center text-center">
+      <div class="max-w-md w-full space-y-8">
+        <div class="space-y-2">
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Fin de la tarea 2
+          </h2>
+          <p class="text-base text-slate-600 dark:text-slate-400">
+            Ahora te toca practicar por tu cuenta y ir desarrollando tu dashboard.
           </p>
         </div>
 
-        <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="4-otros-recursos.html"
-            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-orange-600 hover:bg-orange-500 text-white shadow-md hover:shadow-lg transition-all">
-            <span>Ver Otros Recursos</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
-            </svg>
-          </a>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
           <a href="index.html"
-            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-            Volver al Hub
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+              </path>
+            </svg>
+            <span>Volver al Índice</span>
+          </a>
+
+          <a href="3-app.html"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm bg-teal-600 hover:bg-teal-500 text-white shadow-md hover:shadow-lg transition-all hover:scale-105">
+            <span>Siguiente tema: App</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+            </svg>
           </a>
         </div>
       </div>
